@@ -108,6 +108,29 @@ def demux_subs(input_args, sub_index):
     return sub_tmp_fname
 
 
+def get_sub_filter(args, input_args):
+    """
+    Returns a tuple (sub_filter, tmp_fname) of the ffmpeg filter that hardsubs
+    as requested by args, and the name of the temporary file it reads, which
+    the caller must delete, or None if there is no such file. input_args are
+    the ffmpeg arguments up to and including the input file. Raises OSError or
+    ValueError if args.sub_file cannot be used and
+    subprocess.CalledProcessError if demuxing embedded subtitles fails.
+    """
+    sub_filter = "copy"
+    tmp_fname = None
+    if args.sub_file is not None:
+        sub_fmt = determine_sub_format(args.sub_file)
+        if sub_fmt == SubFormat.SRT:
+            sub_filter = f"subtitles={args.sub_file}:force_style='{args.sub_style}'"
+        elif sub_fmt == SubFormat.ASS:
+            sub_filter = f"ass={args.sub_file}"
+    elif args.sub_index is not None:
+        tmp_fname = demux_subs(input_args, args.sub_index)
+        sub_filter = f"subtitles={tmp_fname}:si=0"
+    return (sub_filter, tmp_fname)
+
+
 def delete_demuxed_subs(fname):
     logger.debug("Deleting demuxed subtitles.")
     try:
