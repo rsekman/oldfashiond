@@ -29,7 +29,9 @@ def main():
     args = argparser.parse_args()
 
     if (args.sub_line_start or args.sub_line_end) and not args.sub_file:
-        sys.exit("error: passing --sub-line-start or --sub-line-end requires --sub-file")
+        sys.exit(
+            "error: passing --sub-line-start or --sub-line-end requires --sub-file"
+        )
 
     if args.verbose:
 
@@ -40,7 +42,6 @@ def main():
 
         def logger(msg):
             pass
-
 
     palette_path = (
         Path(gettempdir()) / Path(args.input).with_suffix(".palette.png").name
@@ -148,9 +149,7 @@ def main():
             sys.exit("Palette generation failed.")
     else:
         mtime = format_mtime(palette_path.stat().st_mtime)
-        logger(
-            f"Reusing palette from {palette_path}, last modified {mtime}."
-        )
+        logger(f"Reusing palette from {palette_path}, last modified {mtime}.")
 
     if args.sub_index is not None:
         logger("Demuxing subtitles")

@@ -33,7 +33,7 @@ def determine_sub_format(fname):
 
     fmt_tests = OrderedDict([(SubFormat.ASS, is_ass), (SubFormat.SRT, is_srt)])
     with open(fname, encoding="utf-8-sig") as f:
-        for (fmt, test) in fmt_tests.items():
+        for fmt, test in fmt_tests.items():
             if test(f):
                 return fmt
             f.seek(0)
