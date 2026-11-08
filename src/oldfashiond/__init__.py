@@ -23,23 +23,24 @@ except ModuleNotFoundError:
 from .args import argparser, vf_out
 from .subs import SubFormat, determine_sub_format, get_nth_sub_line
 
-args = argparser.parse_args()
-
-if (args.sub_line_start or args.sub_line_end) and not args.sub_file:
-    sys.exit("error: passing --sub-line-start or --sub-line-end requires --sub-file")
-
-if args.verbose:
-
-    def logger(msg):
-        print(msg)
-
-else:
-
-    def logger(msg):
-        pass
-
 
 def main():
+
+    args = argparser.parse_args()
+
+    if (args.sub_line_start or args.sub_line_end) and not args.sub_file:
+        sys.exit("error: passing --sub-line-start or --sub-line-end requires --sub-file")
+
+    if args.verbose:
+
+        def logger(msg):
+            print(msg)
+
+    else:
+
+        def logger(msg):
+            pass
+
 
     palette_path = (
         Path(gettempdir()) / Path(args.input).with_suffix(".palette.png").name
