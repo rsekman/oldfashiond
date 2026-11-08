@@ -125,11 +125,11 @@ filter_group.add_argument(
 argparser.add_argument(
     "--rate", "-r", help="Output frame rate. Default: %(default)s.", default=15
 )
-argparser.add_argument("--palette-filters", "-pf", help="Palette filters.")
+argparser.add_argument("--palette-filters", "-pf", help="Palette filters. GIF only.")
 argparser.add_argument(
     "--new-palette",
     "-pn",
-    help="Force regeneration of the palette.",
+    help="Force regeneration of the palette. GIF only.",
     action="store_true",
 )
 log_group = argparser.add_argument_group("Logging options")
@@ -152,4 +152,7 @@ log_group.add_argument(
     action="store_true",
 )
 argparser.add_argument("input")
-argparser.add_argument("output")
+argparser.add_argument(
+    "output",
+    help="Output file. The extension (.gif or .webp) determines the format.",
+)

@@ -1,26 +1,11 @@
 import subprocess
 import sys
-from datetime import datetime, timedelta
+from datetime import timedelta
 from os import close, unlink
-from pathlib import Path
-from tempfile import gettempdir, mkstemp
-
-try:
-    import humanfriendly
-
-    def format_mtime(mtime):
-        now = datetime.now()
-        mtime = datetime.fromtimestamp(mtime)
-        return humanfriendly.format_timespan(now - mtime) + " ago"
-
-except ModuleNotFoundError:
-
-    def format_mtime(mtime):
-        # Format datetime according to current locale
-        return datetime.fromtimestamp(mtime).strftime("%c%")
-
+from tempfile import mkstemp
 
 from .args import argparser, vf_out
+from .encode import encoder_for
 from .subs import SubFormat, determine_sub_format, get_nth_sub_line
 
 
@@ -43,9 +28,10 @@ def main():
         def logger(msg):
             pass
 
-    palette_path = (
-        Path(gettempdir()) / Path(args.input).with_suffix(".palette.png").name
-    )
+    try:
+        encoder = encoder_for(args)
+    except ValueError as e:
+        sys.exit(f"error: {e}")
 
     ffmpeg_args = []
     ffmpeg_args += ["-stats"]
@@ -85,11 +71,6 @@ def main():
         scale_filter = "copy"
     scale_filter = f"{vf_out} {scale_filter} {scale_out}"
 
-    if args.palette_filters:
-        palette_filtergraph = f"{args.palette_filters}, palettegen"
-    else:
-        palette_filtergraph = f"{args.filters}, palettegen"
-
     if args.sub_file is not None:
         sub_fmt = determine_sub_format(args.sub_file)
         if sub_fmt == SubFormat.SRT:
@@ -123,46 +104,35 @@ def main():
     else:
         sub_filter = "copy"
 
-    if not args.filters.endswith(vf_out):
-        args.filters += vf_out
+    user_filters = args.filters
+    if not user_filters.endswith(vf_out):
+        user_filters += vf_out
 
-    gif_filters = [
-        args.filters,
-        scale_filter,
-        f"{scale_out} {sub_filter} [sub_out]",
-        "[sub_out][1:v] paletteuse",
-    ]
-    gif_filtergraph = "; ".join(gif_filters)
-
-    palette_cmd = (
-        ["ffmpeg"]
-        + ffmpeg_args
-        + ["-lavfi", palette_filtergraph, "-update", "1", "-y", str(palette_path)]
+    sub_out = "[sub_out]"
+    filtergraph = "; ".join(
+        [
+            user_filters,
+            scale_filter,
+            f"{scale_out} {sub_filter} {sub_out}",
+            encoder.final_filter(sub_out),
+        ]
     )
-    if not palette_path.exists() or args.new_palette:
-        logger("Generating palette at {palette_path}")
-        logger(subprocess.list2cmdline(palette_cmd))
-        palette_gen_status = subprocess.call(palette_cmd)
-        if not palette_gen_status:
-            logger("Successfully generated palette.")
-        else:
-            sys.exit("Palette generation failed.")
-    else:
-        mtime = format_mtime(palette_path.stat().st_mtime)
-        logger(f"Reusing palette from {palette_path}, last modified {mtime}.")
+
+    encoder.prepare(args, ffmpeg_args, logger)
 
     if args.sub_index is not None:
         logger("Demuxing subtitles")
         logger(subprocess.list2cmdline(demux_cmd))
         subprocess.call(demux_cmd)
 
-    logger(f"Encoding gif to {args.output}")
+    logger(f"Encoding {encoder.name} to {args.output}")
     encode_cmd = (
         ["ffmpeg"]
         + ffmpeg_args
-        + ["-i", str(palette_path)]
+        + encoder.input_args()
         + ffmpeg_output_args
-        + ["-lavfi", gif_filtergraph]
+        + ["-lavfi", filtergraph]
+        + encoder.output_args()
         + ["-y", args.output]
     )
     logger(subprocess.list2cmdline(encode_cmd))

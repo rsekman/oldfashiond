@@ -1,12 +1,18 @@
 oldfashiond
 ===================
 
-Make gifs from any video format `ffmpeg` can handle using two-pass encoding.
+Make gifs or animated webps from any video format `ffmpeg` can handle. The
+format is determined by the extension of the output file.
 
-Essentially a convenience wrapper around the following calls,
+For gifs, this uses two-pass encoding and is essentially a convenience wrapper
+around the following calls,
 
     ffmpeg -i $input -vf "$filters,palettegen" -y $palette
     ffmpeg -i $input -i $palette -lavfi "$filters [x]; [x][1:v] paletteuse" -y $output
+
+and for webps around
+
+    ffmpeg -i $input -lavfi "$filters" -c:v libwebp_anim -loop 0 -y $output
 
 with support for common arguments. Run with `-h` for details.
 
@@ -27,7 +33,7 @@ Gifs are an old-fashioned format and go on tumblr, an old-fashioned website; and
 
 ## Dependencies: ##
  * Python 3
- * `ffmpeg` with support for the `palettegen` and `paletteuse` filters (>= 2.6)
+ * `ffmpeg` with support for the `palettegen` and `paletteuse` filters (>= 2.6), and `libwebp` for webp output
 
 ### Optional dependencies ###
   * `humanfriendly`: for some nicer log messages
