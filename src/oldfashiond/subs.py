@@ -23,8 +23,9 @@ def determine_sub_format(fname):
         try:
             from srt import SRTParseError, parse
 
-            parse(f, ignore_errors=False)
-        except (ImportError, SRTParseError):
+            # parse is lazy: exhaust it to actually parse the file
+            list(parse(f, ignore_errors=False))
+        except (ImportError, SRTParseError, UnicodeDecodeError):
             return False
         else:
             return True
