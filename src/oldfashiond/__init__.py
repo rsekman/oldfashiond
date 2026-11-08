@@ -90,12 +90,16 @@ def main():
         scale_filter,
         f"{scale_out} {sub_filter} {SUB_OUT}",
     ]
-    encode_status = encoder.run(ffmpeg_args, ffmpeg_output_args, filters, logger)
-    if args.sub_index is not None:
-        logger("Deleting demuxed subtitles.")
-        try:
-            unlink(sub_tmp_fname)
-        except OSError:
-            logger(f"Could not delete demuxed subtitles {sub_tmp_fname}")
+    try:
+        encode_status = encoder.run(ffmpeg_args, ffmpeg_output_args, filters, logger)
+    finally:
+        if args.sub_index is not None:
+            logger("Deleting demuxed subtitles.")
+            try:
+                unlink(sub_tmp_fname)
+            except OSError:
+                logger(f"Could not delete demuxed subtitles {sub_tmp_fname}")
     if not encode_status:
         logger("Encode successful.")
+    else:
+        sys.exit("Encoding failed.")
