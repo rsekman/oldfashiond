@@ -1,10 +1,9 @@
-import sys
 import subprocess
-
+import sys
 from datetime import datetime, timedelta
 from os import close, unlink
 from pathlib import Path
-from tempfile import mkstemp, gettempdir
+from tempfile import gettempdir, mkstemp
 
 try:
     import humanfriendly

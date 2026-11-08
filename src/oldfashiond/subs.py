@@ -13,7 +13,7 @@ def determine_sub_format(fname):
 
     def is_srt(f):
         try:
-            from srt import parse, SRTParseError
+            from srt import SRTParseError, parse
 
             parse(f, ignore_errors=False)
         except (ImportError, SRTParseError):
@@ -51,7 +51,7 @@ def get_nth_sub_line(fname, n):
     with open(fname, encoding="utf_8_sig") as f:
         # Try to read as SRT
         try:
-            from srt import parse, SRTParseError
+            from srt import SRTParseError, parse
 
             for line in parse(f, ignore_errors=False):
                 if line.index == n:
