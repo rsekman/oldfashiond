@@ -19,6 +19,15 @@ except ModuleNotFoundError:
         return datetime.fromtimestamp(mtime).strftime("%c%")
 
 
+SUB_OUT = "[sub_out]"
+
+
+def call_ffmpeg(cmd, logger):
+    """Logs and runs the ffmpeg command cmd. Returns its exit status."""
+    logger(subprocess.list2cmdline(cmd))
+    return subprocess.call(cmd)
+
+
 class Encoder:
     """
     The format-specific parts of the pipeline. Everything else (seeking,
@@ -28,7 +37,31 @@ class Encoder:
 
     name = None
 
-    def prepare(self, args, input_args, logger):
+    def __init__(self, args):
+        self.args = args
+
+    def run(self, input_args, output_args, filters, logger):
+        """
+        Runs the encode and returns the exit status of the final ffmpeg call.
+        input_args are the ffmpeg arguments up to and including the input
+        file, output_args the common output arguments, and filters the common
+        filtergraph stages, the last of which should output to SUB_OUT.
+        """
+        self.prepare(input_args, logger)
+
+        logger(f"Encoding {self.name} to {self.args.output}")
+        encode_cmd = (
+            ["ffmpeg"]
+            + input_args
+            + self.input_args()
+            + output_args
+            + ["-lavfi", "; ".join(filters + [self.final_filter()])]
+            + self.output_args()
+            + ["-y", self.args.output]
+        )
+        return call_ffmpeg(encode_cmd, logger)
+
+    def prepare(self, input_args, logger):
         """
         Run any passes needed before the final encode. input_args are the
         ffmpeg arguments up to and including the input file.
@@ -38,12 +71,12 @@ class Encoder:
         """Returns ffmpeg arguments for additional inputs to the final encode."""
         return []
 
-    def final_filter(self, link):
+    def final_filter(self):
         """
-        Returns the last filtergraph stage, reading from link. Its output must
-        stay unlabeled for ffmpeg to automatically map it.
+        Returns the last filtergraph stage, reading from SUB_OUT. Its output
+        must stay unlabeled for ffmpeg to automatically map it.
         """
-        return f"{link} copy"
+        return f"{SUB_OUT} copy"
 
     def output_args(self):
         """Returns ffmpeg arguments specific to the output format."""
@@ -54,11 +87,13 @@ class GifEncoder(Encoder):
     name = "gif"
 
     def __init__(self, args):
+        super().__init__(args)
         self.palette_path = (
             Path(gettempdir()) / Path(args.input).with_suffix(".palette.png").name
         )
 
-    def prepare(self, args, input_args, logger):
+    def prepare(self, input_args, logger):
+        args = self.args
         palette_path = self.palette_path
         if palette_path.exists() and not args.new_palette:
             mtime = format_mtime(palette_path.stat().st_mtime)
@@ -79,8 +114,7 @@ class GifEncoder(Encoder):
             ]
         )
         logger(f"Generating palette at {palette_path}")
-        logger(subprocess.list2cmdline(palette_cmd))
-        palette_gen_status = subprocess.call(palette_cmd)
+        palette_gen_status = call_ffmpeg(palette_cmd, logger)
         if not palette_gen_status:
             logger("Successfully generated palette.")
         else:
@@ -89,15 +123,12 @@ class GifEncoder(Encoder):
     def input_args(self):
         return ["-i", str(self.palette_path)]
 
-    def final_filter(self, link):
-        return f"{link}[1:v] paletteuse"
+    def final_filter(self):
+        return f"{SUB_OUT}[1:v] paletteuse"
 
 
 class WebpEncoder(Encoder):
     name = "webp"
-
-    def __init__(self, args):
-        pass
 
     def output_args(self):
         # Unlike gif, the webp muxer does not loop forever by default
@@ -107,15 +138,15 @@ class WebpEncoder(Encoder):
 ENCODERS = {".gif": GifEncoder, ".webp": WebpEncoder}
 
 
-def encoder_for(args):
+def encoder_for(output):
     """
-    Returns the Encoder for the file extension of args.output. Raises
+    Returns the Encoder class for the file extension of output. Raises
     ValueError if the extension is not a supported format.
     """
-    suffix = Path(args.output).suffix.lower()
+    suffix = Path(output).suffix.lower()
     if suffix not in ENCODERS:
         supported = ", ".join(ENCODERS)
         raise ValueError(
-            f"cannot determine format of {args.output}: expected one of {supported}"
+            f"cannot determine format of {output}: expected one of {supported}"
         )
-    return ENCODERS[suffix](args)
+    return ENCODERS[suffix]

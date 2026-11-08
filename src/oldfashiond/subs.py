@@ -1,8 +1,9 @@
-import subprocess
 from collections import OrderedDict
 from enum import Enum
 from os import close
 from tempfile import mkstemp
+
+from .encode import call_ffmpeg
 
 SubFormat = Enum("SubFormat", "ASS SRT")
 
@@ -95,6 +96,5 @@ def demux_subs(input_args, sub_index, logger):
         + ["-map", f"0:{sub_index}", "-map", "0:t?", "-c", "copy", "-y", sub_tmp_fname]
     )
     logger("Demuxing subtitles")
-    logger(subprocess.list2cmdline(demux_cmd))
-    subprocess.call(demux_cmd)
+    call_ffmpeg(demux_cmd, logger)
     return sub_tmp_fname

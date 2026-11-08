@@ -1,10 +1,9 @@
-import subprocess
 import sys
 from datetime import timedelta
 from os import unlink
 
 from .args import argparser, vf_out
-from .encode import encoder_for
+from .encode import SUB_OUT, encoder_for
 from .subs import SubFormat, demux_subs, determine_sub_format, get_nth_sub_line
 
 
@@ -28,7 +27,7 @@ def main():
             pass
 
     try:
-        encoder = encoder_for(args)
+        encoder = encoder_for(args.output)(args)
     except ValueError as e:
         sys.exit(f"error: {e}")
 
@@ -86,30 +85,12 @@ def main():
     if not user_filters.endswith(vf_out):
         user_filters += vf_out
 
-    sub_out = "[sub_out]"
-    filtergraph = "; ".join(
-        [
-            user_filters,
-            scale_filter,
-            f"{scale_out} {sub_filter} {sub_out}",
-            encoder.final_filter(sub_out),
-        ]
-    )
-
-    encoder.prepare(args, ffmpeg_args, logger)
-
-    logger(f"Encoding {encoder.name} to {args.output}")
-    encode_cmd = (
-        ["ffmpeg"]
-        + ffmpeg_args
-        + encoder.input_args()
-        + ffmpeg_output_args
-        + ["-lavfi", filtergraph]
-        + encoder.output_args()
-        + ["-y", args.output]
-    )
-    logger(subprocess.list2cmdline(encode_cmd))
-    encode_status = subprocess.call(encode_cmd)
+    filters = [
+        user_filters,
+        scale_filter,
+        f"{scale_out} {sub_filter} {SUB_OUT}",
+    ]
+    encode_status = encoder.run(ffmpeg_args, ffmpeg_output_args, filters, logger)
     if args.sub_index is not None:
         logger("Deleting demuxed subtitles.")
         try:
