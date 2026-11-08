@@ -1,5 +1,8 @@
+import subprocess
 from collections import OrderedDict
 from enum import Enum
+from os import close
+from tempfile import mkstemp
 
 SubFormat = Enum("SubFormat", "ASS SRT")
 
@@ -73,3 +76,25 @@ def get_nth_sub_line(fname, n):
         except (ImportError, ValueError):
             pass
         raise ValueError(f"{fname} is not a supported subtitle file.")
+
+
+def demux_subs(input_args, sub_index, logger):
+    """
+    Demuxes the embedded subtitles with index sub_index to a temporary file and
+    returns its name. input_args are the ffmpeg arguments up to and including
+    the input file.
+    """
+    # Naively using filename='{args.input}':si={args.sub_index} in the
+    # filtergraph can be extremely slow as this makes ffmpeg demux the entire
+    # input file, when we only need a small portion of it.
+    (sub_tmp_f, sub_tmp_fname) = mkstemp(suffix=".mkv")
+    close(sub_tmp_f)
+    demux_cmd = (
+        ["ffmpeg"]
+        + input_args
+        + ["-map", f"0:{sub_index}", "-map", "0:t?", "-c", "copy", "-y", sub_tmp_fname]
+    )
+    logger("Demuxing subtitles")
+    logger(subprocess.list2cmdline(demux_cmd))
+    subprocess.call(demux_cmd)
+    return sub_tmp_fname

@@ -1,12 +1,11 @@
 import subprocess
 import sys
 from datetime import timedelta
-from os import close, unlink
-from tempfile import mkstemp
+from os import unlink
 
 from .args import argparser, vf_out
 from .encode import encoder_for
-from .subs import SubFormat, determine_sub_format, get_nth_sub_line
+from .subs import SubFormat, demux_subs, determine_sub_format, get_nth_sub_line
 
 
 def main():
@@ -78,28 +77,7 @@ def main():
         elif sub_fmt == SubFormat.ASS:
             sub_filter = f"ass={args.sub_file}"
     elif args.sub_index is not None:
-        # Naively using filename='{args.input}':si={args.sub_index} in the
-        # filtergraph can be extremely slow as this makes ffmpeg demux the entire
-        # input file, when we only need a small portion of it.
-        (sub_tmp_f, sub_tmp_fname) = mkstemp(suffix=".mkv")
-        close(sub_tmp_f)
-        demux_cmd = ["ffmpeg", "-stats"]
-        if args.quiet:
-            demux_cmd += quiet_args
-        demux_cmd += ["-ss", start_time]
-        demux_cmd += stop_args
-        demux_cmd += ["-i", args.input]
-        demux_cmd += [
-            "-copyts",
-            "-map",
-            f"0:{args.sub_index}",
-            "-map",
-            "0:t?",
-            "-c",
-            "copy",
-            "-y",
-            sub_tmp_fname,
-        ]
+        sub_tmp_fname = demux_subs(ffmpeg_args, args.sub_index, logger)
         sub_filter = f"subtitles={sub_tmp_fname}:si=0"
     else:
         sub_filter = "copy"
@@ -119,11 +97,6 @@ def main():
     )
 
     encoder.prepare(args, ffmpeg_args, logger)
-
-    if args.sub_index is not None:
-        logger("Demuxing subtitles")
-        logger(subprocess.list2cmdline(demux_cmd))
-        subprocess.call(demux_cmd)
 
     logger(f"Encoding {encoder.name} to {args.output}")
     encode_cmd = (
