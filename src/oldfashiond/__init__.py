@@ -1,6 +1,7 @@
 import logging
 import sys
 from datetime import timedelta
+from subprocess import CalledProcessError
 
 from .args import argparser, vf_out
 from .encode import SUB_OUT, encoder_for
@@ -22,14 +23,16 @@ def main():
     logging.basicConfig(level=args.log_level, format="%(levelname)s: %(message)s")
 
     if (args.sub_line_start or args.sub_line_end) and not args.sub_file:
-        sys.exit(
-            "error: passing --sub-line-start or --sub-line-end requires --sub-file"
+        logger.critical(
+            "passing --sub-line-start or --sub-line-end requires --sub-file"
         )
+        sys.exit(1)
 
     try:
         encoder = encoder_for(args.output)(args)
     except ValueError as e:
-        sys.exit(f"error: {e}")
+        logger.critical(e)
+        sys.exit(1)
 
     ffmpeg_args = []
     ffmpeg_args += ["-stats"]
@@ -76,7 +79,11 @@ def main():
         elif sub_fmt == SubFormat.ASS:
             sub_filter = f"ass={args.sub_file}"
     elif args.sub_index is not None:
-        sub_tmp_fname = demux_subs(ffmpeg_args, args.sub_index)
+        try:
+            sub_tmp_fname = demux_subs(ffmpeg_args, args.sub_index)
+        except CalledProcessError:
+            logger.critical("Demuxing subtitles failed.")
+            sys.exit(1)
         sub_filter = f"subtitles={sub_tmp_fname}:si=0"
     else:
         sub_filter = "copy"
@@ -91,11 +98,11 @@ def main():
         f"{scale_out} {sub_filter} {SUB_OUT}",
     ]
     try:
-        encode_status = encoder.run(ffmpeg_args, ffmpeg_output_args, filters)
+        encoder.run(ffmpeg_args, ffmpeg_output_args, filters)
+    except CalledProcessError as e:
+        logger.critical(f"Encoding failed: ffmpeg exited with status {e.returncode}.")
+        sys.exit(1)
     finally:
         if args.sub_index is not None:
             delete_demuxed_subs(sub_tmp_fname)
-    if not encode_status:
-        logger.info("Encode successful.")
-    else:
-        sys.exit("Encoding failed.")
+    logger.info("Encode successful.")

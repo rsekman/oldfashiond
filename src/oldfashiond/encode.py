@@ -1,6 +1,5 @@
 import logging
 import subprocess
-import sys
 from datetime import datetime
 from pathlib import Path
 from tempfile import gettempdir
@@ -25,10 +24,14 @@ logger = logging.getLogger(__name__)
 SUB_OUT = "[sub_out]"
 
 
-def call_ffmpeg(cmd):
-    """Logs and runs the ffmpeg command cmd. Returns its exit status."""
+def call_ffmpeg(cmd, check=True):
+    """
+    Logs and runs the ffmpeg command cmd. Returns its exit status, or if
+    check is set, raises subprocess.CalledProcessError if it is
+    nonzero.
+    """
     logger.debug(subprocess.list2cmdline(cmd))
-    return subprocess.call(cmd)
+    return subprocess.run(cmd, check=check).returncode
 
 
 class Encoder:
@@ -45,10 +48,10 @@ class Encoder:
 
     def run(self, input_args, output_args, filters):
         """
-        Runs the encode and returns the exit status of the final ffmpeg call.
-        input_args are the ffmpeg arguments up to and including the input
-        file, output_args the common output arguments, and filters the common
-        filtergraph stages, the last of which should output to SUB_OUT.
+        Runs the encode. input_args are the ffmpeg arguments up to and
+        including the input file, output_args the common output arguments, and
+        filters the common filtergraph stages, the last of which should output
+        to SUB_OUT. Raises subprocess.CalledProcessError if ffmpeg fails.
         """
         self.prepare(input_args)
 
@@ -62,7 +65,7 @@ class Encoder:
             + self.output_args()
             + ["-y", self.args.output]
         )
-        return call_ffmpeg(encode_cmd)
+        call_ffmpeg(encode_cmd)
 
     def prepare(self, input_args):
         """
@@ -117,11 +120,8 @@ class GifEncoder(Encoder):
             ]
         )
         logger.info(f"Generating palette at {palette_path}")
-        palette_gen_status = call_ffmpeg(palette_cmd)
-        if not palette_gen_status:
-            logger.info("Successfully generated palette.")
-        else:
-            sys.exit("Palette generation failed.")
+        call_ffmpeg(palette_cmd)
+        logger.info("Successfully generated palette.")
 
     def input_args(self):
         return ["-i", str(self.palette_path)]
