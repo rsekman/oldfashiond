@@ -1,3 +1,4 @@
+import logging
 import subprocess
 import sys
 from datetime import datetime
@@ -19,12 +20,14 @@ except ModuleNotFoundError:
         return datetime.fromtimestamp(mtime).strftime("%c%")
 
 
+logger = logging.getLogger(__name__)
+
 SUB_OUT = "[sub_out]"
 
 
-def call_ffmpeg(cmd, logger):
+def call_ffmpeg(cmd):
     """Logs and runs the ffmpeg command cmd. Returns its exit status."""
-    logger(subprocess.list2cmdline(cmd))
+    logger.debug(subprocess.list2cmdline(cmd))
     return subprocess.call(cmd)
 
 
@@ -40,16 +43,16 @@ class Encoder:
     def __init__(self, args):
         self.args = args
 
-    def run(self, input_args, output_args, filters, logger):
+    def run(self, input_args, output_args, filters):
         """
         Runs the encode and returns the exit status of the final ffmpeg call.
         input_args are the ffmpeg arguments up to and including the input
         file, output_args the common output arguments, and filters the common
         filtergraph stages, the last of which should output to SUB_OUT.
         """
-        self.prepare(input_args, logger)
+        self.prepare(input_args)
 
-        logger(f"Encoding {self.name} to {self.args.output}")
+        logger.info(f"Encoding {self.name} to {self.args.output}")
         encode_cmd = (
             ["ffmpeg"]
             + input_args
@@ -59,9 +62,9 @@ class Encoder:
             + self.output_args()
             + ["-y", self.args.output]
         )
-        return call_ffmpeg(encode_cmd, logger)
+        return call_ffmpeg(encode_cmd)
 
-    def prepare(self, input_args, logger):
+    def prepare(self, input_args):
         """
         Run any passes needed before the final encode. input_args are the
         ffmpeg arguments up to and including the input file.
@@ -92,12 +95,12 @@ class GifEncoder(Encoder):
             Path(gettempdir()) / Path(args.input).with_suffix(".palette.png").name
         )
 
-    def prepare(self, input_args, logger):
+    def prepare(self, input_args):
         args = self.args
         palette_path = self.palette_path
         if palette_path.exists() and not args.new_palette:
             mtime = format_mtime(palette_path.stat().st_mtime)
-            logger(f"Reusing palette from {palette_path}, last modified {mtime}.")
+            logger.info(f"Reusing palette from {palette_path}, last modified {mtime}.")
             return
 
         palette_filters = args.palette_filters or args.filters
@@ -113,10 +116,10 @@ class GifEncoder(Encoder):
                 str(palette_path),
             ]
         )
-        logger(f"Generating palette at {palette_path}")
-        palette_gen_status = call_ffmpeg(palette_cmd, logger)
+        logger.info(f"Generating palette at {palette_path}")
+        palette_gen_status = call_ffmpeg(palette_cmd)
         if not palette_gen_status:
-            logger("Successfully generated palette.")
+            logger.info("Successfully generated palette.")
         else:
             sys.exit("Palette generation failed.")
 

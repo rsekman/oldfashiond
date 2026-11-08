@@ -1,9 +1,12 @@
+import logging
 from collections import OrderedDict
 from enum import Enum
 from os import close
 from tempfile import mkstemp
 
 from .encode import call_ffmpeg
+
+logger = logging.getLogger(__name__)
 
 SubFormat = Enum("SubFormat", "ASS SRT")
 
@@ -79,7 +82,7 @@ def get_nth_sub_line(fname, n):
         raise ValueError(f"{fname} is not a supported subtitle file.")
 
 
-def demux_subs(input_args, sub_index, logger):
+def demux_subs(input_args, sub_index):
     """
     Demuxes the embedded subtitles with index sub_index to a temporary file and
     returns its name. input_args are the ffmpeg arguments up to and including
@@ -95,6 +98,6 @@ def demux_subs(input_args, sub_index, logger):
         + input_args
         + ["-map", f"0:{sub_index}", "-map", "0:t?", "-c", "copy", "-y", sub_tmp_fname]
     )
-    logger("Demuxing subtitles")
-    call_ffmpeg(demux_cmd, logger)
+    logger.info("Demuxing subtitles")
+    call_ffmpeg(demux_cmd)
     return sub_tmp_fname

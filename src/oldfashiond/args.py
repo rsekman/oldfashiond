@@ -134,20 +134,21 @@ argparser.add_argument(
 )
 log_group = argparser.add_argument_group("Logging options")
 log_group.add_argument(
-    "-v",
-    "--verbose",
+    "--log-level",
     help="""
-    Verbose mode. Prints extra information. Not mutually exclusive with -q,
-    which suppresses ffmpeg output.
+    Show messages from oldfashiond of at least this severity. Pass DEBUG to
+    also see the ffmpeg commands being run. Default: %(default)s.
     """,
-    action="store_true",
+    type=str.upper,
+    choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+    default="WARNING",
 )
 log_group.add_argument(
     "-q",
     "--quiet",
     help="""
-    Quiet mode. Passes -hide_banner -loglevel warning to ffmpeg. Not mutually
-    exclusive with -v.
+    Quiet mode. Passes -hide_banner -loglevel warning to ffmpeg. Independent of
+    --log-level, which only affects messages from oldfashiond.
     """,
     action="store_true",
 )

@@ -1,3 +1,4 @@
+import logging
 import sys
 from datetime import timedelta
 from os import unlink
@@ -6,25 +7,19 @@ from .args import argparser, vf_out
 from .encode import SUB_OUT, encoder_for
 from .subs import SubFormat, demux_subs, determine_sub_format, get_nth_sub_line
 
+logger = logging.getLogger(__name__)
+
 
 def main():
 
     args = argparser.parse_args()
 
+    logging.basicConfig(level=args.log_level, format="%(levelname)s: %(message)s")
+
     if (args.sub_line_start or args.sub_line_end) and not args.sub_file:
         sys.exit(
             "error: passing --sub-line-start or --sub-line-end requires --sub-file"
         )
-
-    if args.verbose:
-
-        def logger(msg):
-            print(msg)
-
-    else:
-
-        def logger(msg):
-            pass
 
     try:
         encoder = encoder_for(args.output)(args)
@@ -76,7 +71,7 @@ def main():
         elif sub_fmt == SubFormat.ASS:
             sub_filter = f"ass={args.sub_file}"
     elif args.sub_index is not None:
-        sub_tmp_fname = demux_subs(ffmpeg_args, args.sub_index, logger)
+        sub_tmp_fname = demux_subs(ffmpeg_args, args.sub_index)
         sub_filter = f"subtitles={sub_tmp_fname}:si=0"
     else:
         sub_filter = "copy"
@@ -91,15 +86,15 @@ def main():
         f"{scale_out} {sub_filter} {SUB_OUT}",
     ]
     try:
-        encode_status = encoder.run(ffmpeg_args, ffmpeg_output_args, filters, logger)
+        encode_status = encoder.run(ffmpeg_args, ffmpeg_output_args, filters)
     finally:
         if args.sub_index is not None:
-            logger("Deleting demuxed subtitles.")
+            logger.debug("Deleting demuxed subtitles.")
             try:
                 unlink(sub_tmp_fname)
             except OSError:
-                logger(f"Could not delete demuxed subtitles {sub_tmp_fname}")
+                logger.warning(f"Could not delete demuxed subtitles {sub_tmp_fname}")
     if not encode_status:
-        logger("Encode successful.")
+        logger.info("Encode successful.")
     else:
         sys.exit("Encoding failed.")
