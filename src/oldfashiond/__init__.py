@@ -17,16 +17,16 @@ def get_seek_args(args):
     ValueError if these depend on a subtitle file that cannot be used, see
     get_nth_sub_line.
     """
-    if args.ss:
+    if args.ss is not None:
         start_time = args.ss
     elif args.sub_line_start:
         times = get_nth_sub_line(args.sub_file, args.sub_line_start)
         lead_in = timedelta(microseconds=args.sub_lead_in * 1e3)
         start_time = str(times[0] + lead_in)
 
-    if args.to:
+    if args.to is not None:
         stop_args = ["-to", args.to]
-    elif args.t:
+    elif args.t is not None:
         stop_args = ["-t", args.t]
     elif args.sub_line_end:
         times = get_nth_sub_line(args.sub_file, args.sub_line_end)

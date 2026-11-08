@@ -1,4 +1,12 @@
-from argparse import ArgumentParser
+from argparse import ArgumentParser, ArgumentTypeError
+
+
+def positive_int(value):
+    n = int(value)
+    if n < 1:
+        raise ArgumentTypeError(f"{value} is not a positive integer")
+    return n
+
 
 argparser = ArgumentParser()
 time_group = argparser.add_argument_group(
@@ -17,7 +25,7 @@ start_group.add_argument("-ss", help="Start reading at %(metavar)s.", metavar="S
 start_group.add_argument(
     "--sub-line-start",
     help="Start reading at the beginning of the N:th line of the subtitle file.",
-    type=int,
+    type=positive_int,
     default=None,
     metavar="N",
 )
@@ -36,7 +44,7 @@ stop_group.add_argument(
     "--sub-line-end",
     help="Stop reading from at the end of the N:th subtitle line.",
     default=None,
-    type=int,
+    type=positive_int,
     metavar="N",
 )
 sub_group = argparser.add_argument_group(
