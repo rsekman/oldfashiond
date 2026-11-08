@@ -133,6 +133,13 @@ class GifEncoder(Encoder):
 class WebpEncoder(Encoder):
     name = "webp"
 
+    def __init__(self, args):
+        super().__init__(args)
+        if args.palette_filters or args.new_palette:
+            logger.warning(
+                "--palette-filters and --new-palette have no effect on webp output."
+            )
+
     def output_args(self):
         # Unlike gif, the webp muxer does not loop forever by default
         return ["-c:v", "libwebp_anim", "-loop", "0"]
