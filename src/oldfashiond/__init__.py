@@ -84,9 +84,9 @@ def main():
     scale_filter = f"{vf_out} {scale_filter} {scale_out}"
 
     if args.palette_filters:
-        palette_filtergraph = "%s, palettegen" % args.palette_filters
+        palette_filtergraph = f"{args.palette_filters}, palettegen"
     else:
-        palette_filtergraph = "%s, palettegen" % args.filters
+        palette_filtergraph = f"{args.filters}, palettegen"
 
     if args.sub_file is not None:
         sub_fmt = determine_sub_format(args.sub_file)
@@ -138,7 +138,7 @@ def main():
         + ["-lavfi", palette_filtergraph, "-update", "1", "-y", str(palette_path)]
     )
     if not palette_path.exists() or args.new_palette:
-        logger("Generating palette at %s" % palette_path)
+        logger("Generating palette at {palette_path}")
         logger(subprocess.list2cmdline(palette_cmd))
         palette_gen_status = subprocess.call(palette_cmd)
         if not palette_gen_status:
@@ -146,9 +146,9 @@ def main():
         else:
             sys.exit("Palette generation failed.")
     else:
+        mtime = format_mtime(palette_path.stat().st_mtime)
         logger(
-            "Reusing palette from %s, last modified %s."
-            % (palette_path, format_mtime(palette_path.stat().st_mtime))
+            f"Reusing palette from {palette_path}, last modified {mtime}."
         )
 
     if args.sub_index is not None:
@@ -156,7 +156,7 @@ def main():
         logger(subprocess.list2cmdline(demux_cmd))
         subprocess.call(demux_cmd)
 
-    logger("Encoding gif to %s" % args.output)
+    logger(f"Encoding gif to {args.output}")
     encode_cmd = (
         ["ffmpeg"]
         + ffmpeg_args
