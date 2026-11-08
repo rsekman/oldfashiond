@@ -71,10 +71,9 @@ def main():
 
     # -r needs to be an output argument to not mess up seeking!
     ffmpeg_output_args = ["-r", str(args.rate)]
-    if args.sub_file is not None:
-        # to sync subtitles we have to -copyts and seek twice, see
-        # https://trac.ffmpeg.org/wiki/HowToBurnSubtitlesIntoVideo
-        ffmpeg_output_args += ["-ss", start_time]
+    # to sync subtitles we have to -copyts and seek twice, see
+    # https://trac.ffmpeg.org/wiki/HowToBurnSubtitlesIntoVideo
+    ffmpeg_output_args += ["-ss", start_time]
 
     scale_out = "[scale_out]"
     if args.width > 0:
