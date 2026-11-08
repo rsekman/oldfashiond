@@ -171,7 +171,7 @@ def main():
         logger("Deleting demuxed subtitles.")
         try:
             unlink(sub_tmp_fname)
-        except Exception:
-            pass
+        except OSError:
+            logger(f"Could not delete demuxed subtitles {sub_tmp_fname}")
     if not encode_status:
         logger("Encode successful.")
