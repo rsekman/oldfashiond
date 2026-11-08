@@ -82,14 +82,17 @@ def main():
         scale_filter = "copy"
     scale_filter = f"{vf_out} {scale_filter} {scale_out}"
 
-    try:
-        sub_filter, sub_tmp_fname = get_sub_filter(args, ffmpeg_args)
-    except CalledProcessError:
-        logger.critical("Demuxing subtitles failed.")
-        sys.exit(1)
-    except (OSError, ValueError) as e:
-        logger.critical(e)
-        sys.exit(1)
+    if args.sub:
+        try:
+            sub_filter, sub_tmp_fname = get_sub_filter(args, ffmpeg_args)
+        except CalledProcessError:
+            logger.critical("Demuxing subtitles failed.")
+            sys.exit(1)
+        except (OSError, ValueError) as e:
+            logger.critical(e)
+            sys.exit(1)
+    else:
+        sub_filter, sub_tmp_fname = ("copy", None)
 
     user_filters = args.filters
     if not user_filters.endswith(vf_out):

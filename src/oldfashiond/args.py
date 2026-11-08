@@ -1,4 +1,4 @@
-from argparse import ArgumentParser, ArgumentTypeError
+from argparse import ArgumentParser, ArgumentTypeError, BooleanOptionalAction
 
 
 def positive_int(value):
@@ -80,13 +80,14 @@ sub_source_group.add_argument(
     metavar="INDEX",
 )
 sub_group.add_argument(
-    "--no-sub",
+    "--sub",
     help="""
-    Do NOT hardsub the gif even though --sub-file was passed. The use case for
-    this is to use a subtitle file purely for timing with --sub-line-start and
-    --sub-line-end
+    Whether to hardsub the gif if subtitles were passed. The use case for
+    --no-sub is to use a subtitle file purely for timing with --sub-line-start
+    and --sub-line-end.
     """,
-    action="store_true",
+    action=BooleanOptionalAction,
+    default=True,
 )
 sub_group.add_argument(
     "--sub-style",
