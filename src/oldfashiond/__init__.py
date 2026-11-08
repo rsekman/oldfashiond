@@ -40,21 +40,25 @@ def main():
     if args.quiet:
         ffmpeg_args += quiet_args
 
-    if args.ss:
-        start_time = args.ss
-    elif args.sub_line_start:
-        times = get_nth_sub_line(args.sub_file, args.sub_line_start)
-        lead_in = timedelta(microseconds=args.sub_lead_in * 1e3)
-        start_time = str(times[0] + lead_in)
+    try:
+        if args.ss:
+            start_time = args.ss
+        elif args.sub_line_start:
+            times = get_nth_sub_line(args.sub_file, args.sub_line_start)
+            lead_in = timedelta(microseconds=args.sub_lead_in * 1e3)
+            start_time = str(times[0] + lead_in)
 
-    ffmpeg_args += ["-ss", start_time, "-copyts"]
-    if args.to:
-        stop_args = ["-to", args.to]
-    elif args.t:
-        stop_args = ["-t", args.t]
-    elif args.sub_line_end:
-        times = get_nth_sub_line(args.sub_file, args.sub_line_end)
-        stop_args = ["-to", str(times[1])]
+        ffmpeg_args += ["-ss", start_time, "-copyts"]
+        if args.to:
+            stop_args = ["-to", args.to]
+        elif args.t:
+            stop_args = ["-t", args.t]
+        elif args.sub_line_end:
+            times = get_nth_sub_line(args.sub_file, args.sub_line_end)
+            stop_args = ["-to", str(times[1])]
+    except (OSError, IndexError, ValueError) as e:
+        logger.critical(e)
+        sys.exit(1)
     ffmpeg_args += stop_args
     ffmpeg_args += ["-i", args.input]
 
@@ -73,7 +77,11 @@ def main():
     scale_filter = f"{vf_out} {scale_filter} {scale_out}"
 
     if args.sub_file is not None:
-        sub_fmt = determine_sub_format(args.sub_file)
+        try:
+            sub_fmt = determine_sub_format(args.sub_file)
+        except (OSError, ValueError) as e:
+            logger.critical(e)
+            sys.exit(1)
         if sub_fmt == SubFormat.SRT:
             sub_filter = f"subtitles={args.sub_file}:force_style='{args.sub_style}'"
         elif sub_fmt == SubFormat.ASS:

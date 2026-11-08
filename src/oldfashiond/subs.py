@@ -77,7 +77,7 @@ def get_nth_sub_line(fname, n):
             line = sub.events[n - 1]
             return (line.start, line.end)
         except IndexError:
-            raise IndexError("Could not find line {n} in {fname}.")
+            raise IndexError(f"Could not find line {n} in {fname}.")
         except (ImportError, ValueError):
             pass
         raise ValueError(f"{fname} is not a supported subtitle file.")
