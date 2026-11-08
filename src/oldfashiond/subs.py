@@ -1,7 +1,8 @@
 import logging
+import sys
 from collections import OrderedDict
 from enum import Enum
-from os import close
+from os import close, unlink
 from tempfile import mkstemp
 
 from .encode import call_ffmpeg
@@ -86,7 +87,7 @@ def demux_subs(input_args, sub_index):
     """
     Demuxes the embedded subtitles with index sub_index to a temporary file and
     returns its name. input_args are the ffmpeg arguments up to and including
-    the input file.
+    the input file. Exits if demuxing fails.
     """
     # Naively using filename='{args.input}':si={args.sub_index} in the
     # filtergraph can be extremely slow as this makes ffmpeg demux the entire
@@ -99,5 +100,15 @@ def demux_subs(input_args, sub_index):
         + ["-map", f"0:{sub_index}", "-map", "0:t?", "-c", "copy", "-y", sub_tmp_fname]
     )
     logger.info("Demuxing subtitles")
-    call_ffmpeg(demux_cmd)
+    if call_ffmpeg(demux_cmd):
+        delete_demuxed_subs(sub_tmp_fname)
+        sys.exit("Demuxing subtitles failed.")
     return sub_tmp_fname
+
+
+def delete_demuxed_subs(fname):
+    logger.debug("Deleting demuxed subtitles.")
+    try:
+        unlink(fname)
+    except OSError:
+        logger.warning(f"Could not delete demuxed subtitles {fname}")

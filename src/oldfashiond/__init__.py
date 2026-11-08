@@ -1,11 +1,16 @@
 import logging
 import sys
 from datetime import timedelta
-from os import unlink
 
 from .args import argparser, vf_out
 from .encode import SUB_OUT, encoder_for
-from .subs import SubFormat, demux_subs, determine_sub_format, get_nth_sub_line
+from .subs import (
+    SubFormat,
+    delete_demuxed_subs,
+    demux_subs,
+    determine_sub_format,
+    get_nth_sub_line,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -89,11 +94,7 @@ def main():
         encode_status = encoder.run(ffmpeg_args, ffmpeg_output_args, filters)
     finally:
         if args.sub_index is not None:
-            logger.debug("Deleting demuxed subtitles.")
-            try:
-                unlink(sub_tmp_fname)
-            except OSError:
-                logger.warning(f"Could not delete demuxed subtitles {sub_tmp_fname}")
+            delete_demuxed_subs(sub_tmp_fname)
     if not encode_status:
         logger.info("Encode successful.")
     else:
