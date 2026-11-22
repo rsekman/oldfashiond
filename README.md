@@ -36,6 +36,6 @@ Gifs are an old-fashioned format and go on tumblr, an old-fashioned website; and
  * `ffmpeg` with support for the `palettegen` and `paletteuse` filters (>= 2.6), and `libwebp` for webp output
 
 ### Optional dependencies ###
-  * `humanfriendly`: for some nicer log messages
+  * `humanize`: for some nicer log messages
   * an `ffmpeg` compiled with `--enable-libass`: to hardsub gifs
   * `ass` or `srt`: to automatically determine start and stop times from an ASS or SRT subtitle file, respectively

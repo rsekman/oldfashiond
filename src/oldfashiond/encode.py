@@ -4,19 +4,16 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import gettempdir
 
-try:
-    import humanfriendly
 
-    def format_mtime(mtime):
-        now = datetime.now()
-        mtime = datetime.fromtimestamp(mtime)
-        return humanfriendly.format_timespan(now - mtime) + " ago"
+def format_mtime(mtime):
+    dt = datetime.fromtimestamp(mtime)
+    try:
+        from humanize import naturaltime
 
-except ModuleNotFoundError:
-
-    def format_mtime(mtime):
+        return naturaltime(dt)
+    except ModuleNotFoundError:
         # Format datetime according to current locale
-        return datetime.fromtimestamp(mtime).strftime("%c%")
+        return dt.strftime("%c%")
 
 
 logger = logging.getLogger(__name__)
