@@ -91,6 +91,8 @@ class GifEncoder(Encoder):
 
     def __init__(self, args):
         super().__init__(args)
+        if args.quality is not None:
+            logger.warning("--quality has no effect on gif output.")
         self.palette_path = (
             Path(gettempdir()) / Path(args.input).with_suffix(".palette.png").name
         )
@@ -139,7 +141,10 @@ class WebpEncoder(Encoder):
 
     def output_args(self):
         # Unlike gif, the webp muxer does not loop forever by default
-        return ["-c:v", "libwebp_anim", "-loop", "0"]
+        output_args = ["-c:v", "libwebp_anim", "-loop", "0"]
+        if self.args.quality is not None:
+            output_args += ["-quality", str(self.args.quality)]
+        return output_args
 
 
 ENCODERS = {".gif": GifEncoder, ".webp": WebpEncoder}

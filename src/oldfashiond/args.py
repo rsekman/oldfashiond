@@ -8,6 +8,13 @@ def positive_int(value):
     return n
 
 
+def percentage(value):
+    x = float(value)
+    if not 0 <= x <= 100:
+        raise ArgumentTypeError(f"{value} is not between 0 and 100")
+    return x
+
+
 argparser = ArgumentParser()
 time_group = argparser.add_argument_group(
     "Timing options",
@@ -140,6 +147,15 @@ argparser.add_argument(
     "-pn",
     help="Force regeneration of the palette. GIF only.",
     action="store_true",
+)
+argparser.add_argument(
+    "--quality",
+    help="""
+    Quality from 0 to 100; higher is better but gives larger files. WebP only.
+    Default: ffmpeg's default, 75.
+    """,
+    type=percentage,
+    metavar="Q",
 )
 log_group = argparser.add_argument_group("Logging options")
 log_group.add_argument(
